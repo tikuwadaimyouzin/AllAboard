@@ -8,6 +8,11 @@ tl;dr: This mod adds a hard cap on the Dwell Time of public transport vehicles, 
 "All Aboard!" when the train is scheduled to leave and closing the doors.
 
 ### Release Changelog
+#### Fork compatibility update
+- Rebased the transport AI systems on the installed Cities: Skylines II 1.7.0f1 code, including the public transport pathfinding vehicle-type flag.
+- Preserved configurable boarding deadlines and safely handle a train without a passenger buffer.
+- Release build verified; in-game boarding behavior still requires playtesting.
+
 #### 0.1.15
 - Verified for 1.6.4f1
 
@@ -73,7 +78,7 @@ so you can tune how aggressively your transit closes its doors instead of living
 
 - This mod has been tested on cities up to ~~2.1M~~ 4.5M(!) Cims, with 2M transport trips per month (thanks @ObservantOtter!),
   so I am now _very_ confident that it scales!
-- It has very good synergy with **Transit Capacity Multiplier** mod, and mods that add more vehicles to trams, as the 
+- It has very good synergy with **Transit Capacity Multiplier** mod, and mods that add more vehicles to trams, as the
   larger vehicles will no longer have a higher chance of getting stuck boarding a rogue pet or child.
 - Hopefully CO will add a similar feature, since this was a pretty easy fix, it just happens to be in a very
   inconvenient place for modders to get at safely.

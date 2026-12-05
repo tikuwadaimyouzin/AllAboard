@@ -1071,30 +1071,16 @@ namespace AllAboard.System.Patched
                 }
                 if (!forcedStop)
                 {
-                    uint num = math.max(cargoTransport.m_DepartureFrame, publicTransport.m_DepartureFrame);
-                    bool flag3 = num != 0 && m_SimulationFrameIndex >= num + 1800;
-                    publicTransport.m_MaxBoardingDistance = math.select(publicTransport.m_MinWaitingDistance + 1f, float.MaxValue, publicTransport.m_MinWaitingDistance == float.MaxValue || publicTransport.m_MinWaitingDistance == 0f || flag3);
+                    publicTransport.m_MaxBoardingDistance = math.select(publicTransport.m_MinWaitingDistance + 1f, float.MaxValue, publicTransport.m_MinWaitingDistance == float.MaxValue || publicTransport.m_MinWaitingDistance == 0f);
                     publicTransport.m_MinWaitingDistance = float.MaxValue;
                     if (flag2 && (m_SimulationFrameIndex < cargoTransport.m_DepartureFrame || m_SimulationFrameIndex < publicTransport.m_DepartureFrame || publicTransport.m_MaxBoardingDistance != float.MaxValue))
                     {
                         return false;
                     }
-                    if (!flag3)
+                    bool boardingComplete = ArePassengersReady(vehicleEntity, ref layout, publicTransport);
+                    if (!boardingComplete)
                     {
-                        if (layout.Length != 0)
-                        {
-                            for (int i = 0; i < layout.Length; i++)
-                            {
-                                if (!ArePassengersReady(layout[i].m_Vehicle))
-                                {
-                                    return false;
-                                }
-                            }
-                        }
-                        else if (!ArePassengersReady(vehicleEntity))
-                        {
-                            return false;
-                        }
+                        return false;
                     }
                 }
                 if ((cargoTransport.m_State & CargoTransportFlags.Refueling) != 0 || (publicTransport.m_State & PublicTransportFlags.Refueling) != 0)
@@ -1161,22 +1147,23 @@ namespace AllAboard.System.Patched
                 return num;
             }
 
-            private bool ArePassengersReady(Entity vehicleEntity)
+            private bool ArePassengersReady(Entity vehicleEntity, ref DynamicBuffer<LayoutElement> layout, Game.Vehicles.PublicTransport publicTransport)
             {
-                if (!m_Passengers.HasBuffer(vehicleEntity))
+                if (layout.Length != 0)
                 {
+                    for (int i = 0; i < layout.Length; i++)
+                    {
+                        Entity vehicle = layout[i].m_Vehicle;
+                        if (m_Passengers.HasBuffer(vehicle)
+                            && !PublicTransportBoardingHelper.ArePassengersReady(m_Passengers[vehicle], m_CurrentVehicleData, publicTransport, PublicTransportBoardingHelper.TransportFamily.Train, m_SimulationFrameIndex))
+                        {
+                            return false;
+                        }
+                    }
                     return true;
                 }
-                DynamicBuffer<Passenger> dynamicBuffer = m_Passengers[vehicleEntity];
-                for (int i = 0; i < dynamicBuffer.Length; i++)
-                {
-                    Entity passenger = dynamicBuffer[i].m_Passenger;
-                    if (m_CurrentVehicleData.HasComponent(passenger) && (m_CurrentVehicleData[passenger].m_Flags & CreatureVehicleFlags.Ready) == 0)
-                    {
-                        return false;
-                    }
-                }
-                return true;
+                return !m_Passengers.HasBuffer(vehicleEntity)
+                    || PublicTransportBoardingHelper.ArePassengersReady(m_Passengers[vehicleEntity], m_CurrentVehicleData, publicTransport, PublicTransportBoardingHelper.TransportFamily.Train, m_SimulationFrameIndex);
             }
 
             private Entity GetTransportStationFromStop(Entity stop)
