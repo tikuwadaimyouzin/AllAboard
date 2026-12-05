@@ -13,9 +13,6 @@ namespace AllAboard.System.Utility
             Bus
         }
 
-        //https://cs2.paradoxwikis.com/Commonly_units_in_the_game
-        private const double SimulationFramesPerMinute = 16384U / 90.0;
-
         public static readonly SharedStatic<uint> TrainMaxAllowedMinutesLate =
             SharedStatic<uint>.GetOrCreate<PublicTransportBoardingHelper, TrainMaxAllowedMinutesLateKey>();
 
@@ -39,30 +36,20 @@ namespace AllAboard.System.Utility
             TransportFamily transportFamily,
             uint simulationFrameIndex)
         {
-            var numberOfFramesLate = simulationFrameIndex - publicTransport.m_DepartureFrame;
-            var approxMinutesLate = numberOfFramesLate / SimulationFramesPerMinute;
-            return ArePassengersReady(passengers, currentVehicleData, transportFamily,
-                approxMinutesLate);
-        }
-
-        private static bool ArePassengersReady(DynamicBuffer<Passenger> passengers,
-            ComponentLookup<CurrentVehicle> currentVehicleData,
-            TransportFamily transportFamily,
-            double approxMinutesLate)
-        {
-            uint maxAllowedSecondsLate;
+            uint maxAllowedMinutesLate;
             switch (transportFamily)
             {
                 case TransportFamily.Bus:
-                    maxAllowedSecondsLate = BusMaxAllowedMinutesLate.Data;
+                    maxAllowedMinutesLate = BusMaxAllowedMinutesLate.Data;
                     break;
                 case TransportFamily.Train:
                 default:
-                    maxAllowedSecondsLate = TrainMaxAllowedMinutesLate.Data;
+                    maxAllowedMinutesLate = TrainMaxAllowedMinutesLate.Data;
                     break;
             }
 
-            return approxMinutesLate > maxAllowedSecondsLate || AreAllPassengersBoarded(passengers, currentVehicleData);
+            return BoardingDeadline.IsExceeded(simulationFrameIndex, publicTransport.m_DepartureFrame, maxAllowedMinutesLate)
+                || AreAllPassengersBoarded(passengers, currentVehicleData);
         }
 
         private static bool AreAllPassengersBoarded(DynamicBuffer<Passenger> passengers,
@@ -71,8 +58,8 @@ namespace AllAboard.System.Utility
             for (var index = 0; index < passengers.Length; ++index)
             {
                 var passenger2 = passengers[index].m_Passenger;
-                if (currentVehicleData.HasComponent(passenger2) &&
-                    (currentVehicleData[passenger2].m_Flags & CreatureVehicleFlags.Ready) == 0)
+                if (currentVehicleData.TryGetComponent(passenger2, out var vehicle) &&
+                    (vehicle.m_Flags & CreatureVehicleFlags.Ready) == 0)
                     return false;
             }
 
